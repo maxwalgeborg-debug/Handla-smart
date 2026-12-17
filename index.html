@@ -42,19 +42,20 @@ function switchStore(id){persist();const next=stores.find(s=>s.id===id);if(!next
 const norm=s=>s.toLocaleLowerCase("sv").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9åäö ]/g," ").replace(/\s+/g," ").trim();
 function findGroup(name){
  const n=norm(name);
+ const standardGroup=i=>groups.find(g=>g===DEFAULT_GROUPS[i])||groups[groups.length-1];
  if(rules[n]&&groups.includes(rules[n]))return rules[n];
  const has=(...words)=>words.some(w=>n.includes(norm(w)));
- if(has("schampo","shampoo","balsam","dusch","tvål","deo","smink","tandkräm","hudkräm","rakblad","mensskydd"))return groups[0];
- if(has("kläder","strump","leksak","lego","docka","tröja"))return groups[1];
- if(has("batteri","toapapper","hushållspapper","servett","ljus","stekpanna","kastrull","köksredskap","folie","plastpåse","diskborste"))return groups[2];
- if(has("blöja","bäbis","baby","barnmat","välling","ersättning","bröd","limpa","fralla","knäckebröd","flingor","havregryn","müsli","granola"))return groups[3];
- if(has("skinka","ost","pålägg","salami","leverpastej","baconpålägg","delikatess","rökt kalkon"))return groups[4];
- if(has("kött","nötfärs","färs","kyckling","fläsk","korv","fisk","lax","torsk","räkor","tonfisk färsk"))return groups[5];
- if(has("äpple","banan","päron","apelsin","blåbär","jordgubb","tomat","gurka","sallad","potatis","lök","morot","avokado","frukt","grönsak","druvor","citron"))return groups[6];
- if(has("mjölk","fil","yoghurt","grädde","creme fraiche","crème fraîche","smör","margarin","kvarg","ägg","olja","krydda","spiskummin","curry","soja","nudlar","kokosmjölk","taco","oriental"))return groups[7];
- if(has("fryst","frysta","frys","glass","pommes","ärtor","isbitar","fiskpinnar","fryst pizza"))return groups[8];
- if(has("pasta","makaron","spaghetti","tomatsås","krossade tomater","äppelmos","sylt","mjöl","socker","bakpulver","vaniljsocker","ströbröd","kakao","jäst","baksaker","ris"))return groups[9];
- if(has("läsk","cola","saft","juice","godis","choklad","chips","snacks","popcorn","nötmix"))return groups[10];
+ if(has("schampo","shampoo","balsam","dusch","tvål","deo","smink","tandkräm","hudkräm","rakblad","mensskydd"))return standardGroup(0);
+ if(has("kläder","strump","leksak","lego","docka","tröja"))return standardGroup(1);
+ if(has("batteri","toapapper","hushållspapper","servett","ljus","stekpanna","kastrull","köksredskap","folie","plastpåse","diskborste"))return standardGroup(2);
+ if(has("blöja","bäbis","baby","barnmat","välling","ersättning","bröd","limpa","fralla","knäckebröd","flingor","havregryn","müsli","granola"))return standardGroup(3);
+ if(has("skinka","ost","pålägg","salami","leverpastej","baconpålägg","delikatess","rökt kalkon"))return standardGroup(4);
+ if(has("kött","nötfärs","färs","kyckling","fläsk","korv","fisk","lax","torsk","räkor","tonfisk färsk"))return standardGroup(5);
+ if(has("äpple","banan","päron","apelsin","blåbär","jordgubb","tomat","gurka","sallad","potatis","lök","morot","avokado","frukt","grönsak","druvor","citron"))return standardGroup(6);
+ if(has("mjölk","fil","yoghurt","grädde","creme fraiche","crème fraîche","smör","margarin","kvarg","ägg","olja","krydda","spiskummin","curry","soja","nudlar","kokosmjölk","taco","oriental"))return standardGroup(7);
+ if(has("fryst","frysta","frys","glass","pommes","ärtor","isbitar","fiskpinnar","fryst pizza"))return standardGroup(8);
+ if(has("pasta","makaron","spaghetti","tomatsås","krossade tomater","äppelmos","sylt","mjöl","socker","bakpulver","vaniljsocker","ströbröd","kakao","jäst","baksaker","ris"))return standardGroup(9);
+ if(has("läsk","cola","saft","juice","godis","choklad","chips","snacks","popcorn","nötmix"))return standardGroup(10);
  return null;
 }
 function lev(a,b){let d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
