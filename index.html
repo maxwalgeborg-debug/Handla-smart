@@ -42,7 +42,20 @@ function switchStore(id){persist();const next=stores.find(s=>s.id===id);if(!next
 const norm=s=>s.toLocaleLowerCase("sv").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9åäö ]/g," ").replace(/\s+/g," ").trim();
 function findGroup(name){
  const n=norm(name);
- const standardGroup=i=>groups.find(g=>g===DEFAULT_GROUPS[i])||groups[groups.length-1];
+ const GROUP_HINTS=[
+  ["schampo","bad","smink","hygien"],
+  ["klader","leksak","barn","fritid"],
+  ["batteri","papper","hemartik","koksredskap","servett"],
+  ["baby","babis","brod","frukost","flingor"],
+  ["palagg","ost","delikatess","chark"],
+  ["kott","fisk","protein"],
+  ["frukt","gront","gronsak","fruktavdelning"],
+  ["mejeri","mjolk","kyld","mejerivaror","olja","krydd","oriental"],
+  ["frys","fryst","glass"],
+  ["pasta","skafferi","bak","sylt","saser","konserv"],
+  ["lask","godis","chips","dryck","snacks"]
+ ];
+ const standardGroup=i=>groups.find(g=>g===DEFAULT_GROUPS[i])||groups.find(g=>GROUP_HINTS[i]?.some(h=>norm(g).includes(norm(h))))||groups[groups.length-1];
  if(rules[n]&&groups.includes(rules[n]))return rules[n];
  const has=(...words)=>words.some(w=>n.includes(norm(w)));
  if(has("schampo","shampoo","balsam","dusch","tvål","deo","smink","tandkräm","hudkräm","rakblad","mensskydd"))return standardGroup(0);
