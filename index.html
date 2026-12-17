@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handla Smart</title>
+<style>
+:root{--green:#176b45;--mint:#eaf4ee;--ink:#17231c;--muted:#6b786f;--line:#e4eae5;--bg:#f5f7f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:620px;margin:auto;padding:20px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{font-size:25px;font-weight:850;letter-spacing:-1px;color:var(--green)}.store{font-size:13px;color:var(--muted)}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #183d2510}
+h2{font-size:17px;margin:0 0 12px}.add{display:flex;gap:8px}.add input{flex:1;min-width:0}
+input,select,button{font:inherit;border-radius:11px;padding:12px;border:1px solid var(--line);background:white;color:var(--ink)}
+button{cursor:pointer;font-weight:650}button.primary{background:var(--green);color:white;border-color:var(--green)}button.soft{background:var(--mint);color:var(--green);border-color:transparent}
+button.small{font-size:13px;padding:7px 10px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item input[type=checkbox]{width:19px;height:19px;accent-color:var(--green)}.iname{flex:1;min-width:0;overflow-wrap:anywhere}.placed{font-size:12px;color:var(--muted);margin-top:3px}
+.done .iname{text-decoration:line-through;color:#9aa39c}.empty{color:var(--muted);text-align:center;padding:24px 8px}
+.hidden{display:none!important}.group-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.group-row span{flex:1}.group-row input{min-width:0;flex:1;padding:8px}
+.modalback{position:fixed;inset:0;background:#10201688;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}.modal{background:white;border-radius:18px;padding:20px;width:min(440px,100%);max-height:85vh;overflow:auto}.modal h2{margin-bottom:8px}.modal p{color:var(--muted);margin:0 0 14px}.modal select{width:100%;margin:8px 0 14px}
+.note{font-size:12px;color:var(--muted);line-height:1.4}.pill{font-size:11px;background:var(--mint);color:var(--green);border-radius:20px;padding:4px 8px}
+</style></head>
+<body><main>
+<header class="top"><div><div class="brand">Handla Smart</div><div class="store">ICA Maxi Enköping</div></div><span class="pill">Din inköpslista</span></header>
+<section class="card"><h2>Lägg till vara</h2><form class="add" id="addForm"><input id="newItem" autocomplete="off" placeholder="Skriv t.ex. rosa mjölk…" aria-label="Ny vara"><button class="primary" type="submit">Lägg till</button></form><div class="note" style="margin-top:9px">Skriv en vara i taget. Appen sorterar efter din vanliga gångrunda.</div></section>
+<section class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">Inköpslista <span id="count" class="note"></span></h2><button class="small soft" id="togglePlaces">Visa placering</button></div><div class="toolbar"><button class="small" id="manageGroups">Hantera grupper</button><button class="small" id="clearDone">Rensa avklarade</button></div><div id="list"></div></section>
+<section class="card"><h2>Så lär sig appen</h2><div class="note">Om en vara hamnar fel: visa placering och ändra grupp. Ditt val sparas och går före den automatiska sorteringen nästa gång.</div></section>
+</main><div id="modalHost"></div>
+<script>
+const DEFAULT_GROUPS=["Schampo, bad & smink","Kläder & leksaker","Batterier, papper & hemartiklar","Bäbissaker, bröd & frukost","Pålägg, ost & delikatesser","Kött & fisk","Frukt & grönt","Mejeri, olja, orientaliskt & kryddor","Frysvaror","Pasta, såser, sylt & bakning","Läsk, godis & chips","Övrigt"];
+const KEY="handlaSmart_v3";
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+let groups=saved.groups||DEFAULT_GROUPS,items=saved.items||[],rules=saved.rules||{},placesVisible=false;
+const $=id=>document.getElementById(id);
+function persist(){localStorage.setItem(KEY,JSON.stringify({groups,items,rules}))}
+const norm=s=>s.toLocaleLowerCase("sv").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9åäö ]/g," ").replace(/\s+/g," ").trim();
+function findGroup(name){
+ const n=norm(name);
+ if(rules[n]&&groups.includes(rules[n]))return rules[n];
+ const has=(...words)=>words.some(w=>n.includes(norm(w)));
+ if(has("schampo","shampoo","balsam","dusch","tvål","deo","smink","tandkräm","hudkräm","rakblad","mensskydd"))return groups[0];
+ if(has("kläder","strump","leksak","lego","docka","tröja"))return groups[1];
+ if(has("batteri","toapapper","hushållspapper","servett","ljus","stekpanna","kastrull","köksredskap","folie","plastpåse","diskborste"))return groups[2];
+ if(has("blöja","bäbis","baby","barnmat","välling","ersättning","bröd","limpa","fralla","knäckebröd","flingor","havregryn","müsli","granola"))return groups[3];
+ if(has("skinka","ost","pålägg","salami","leverpastej","baconpålägg","delikatess","rökt kalkon"))return groups[4];
+ if(has("kött","nötfärs","färs","kyckling","fläsk","korv","fisk","lax","torsk","räkor","tonfisk färsk"))return groups[5];
+ if(has("äpple","banan","päron","apelsin","blåbär","jordgubb","tomat","gurka","sallad","potatis","lök","morot","avokado","frukt","grönsak","druvor","citron"))return groups[6];
+ if(has("mjölk","fil","yoghurt","grädde","creme fraiche","crème fraîche","smör","margarin","kvarg","ägg","olja","krydda","spiskummin","curry","soja","nudlar","kokosmjölk","taco","oriental"))return groups[7];
+ if(has("fryst","frysta","frys","glass","pommes","ärtor","isbitar","fiskpinnar","fryst pizza"))return groups[8];
+ if(has("pasta","makaron","spaghetti","tomatsås","krossade tomater","äppelmos","sylt","mjöl","socker","bakpulver","vaniljsocker","ströbröd","kakao","jäst","baksaker","ris"))return groups[9];
+ if(has("läsk","cola","saft","juice","godis","choklad","chips","snacks","popcorn","nötmix"))return groups[10];
+ return null;
+}
+function lev(a,b){let d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function spellingSuggestion(value){const n=norm(value),known=["pommes frites","mjölk","havregryn","blåbär","bananer","toapapper","creme fraiche","crème fraîche","spaghetti","jordgubbar"];let best=null,score=99;for(const k of known){let dist=lev(n,k);if(dist<score&&dist>0&&dist<=Math.max(1,Math.floor(k.length*.22))){score=dist;best=k}}return best}
+function addItem(name,group){items.push({id:Date.now()+Math.random(),name,group:group||findGroup(name)||groups[groups.length-1],done:false});persist();render()}
+function openModal(html){$("modalHost").innerHTML='<div class="modalback" id="back"><div class="modal">'+html+'</div></div>'; $("back").addEventListener("click",e=>{if(e.target.id==="back")closeModal()})}
+function closeModal(){$("modalHost").innerHTML=""}
+function groupSelect(value){return '<select id="groupChoice">'+groups.map(g=>'<option '+(g===value?'selected':'')+'>'+g.replace(/&/g,'&amp;')+'</option>').join("")+'</select>'}
+function askGroup(name){openModal('<h2>Var ska "'+escapeHtml(name)+'" ligga?</h2><p>Välj avdelning så kommer appen ihåg det till nästa gång.</p>'+groupSelect(groups[groups.length-1])+'<div class="toolbar"><button class="primary" id="saveGroup">Spara och lägg till</button><button id="cancel">Avbryt</button></div>');$("saveGroup").onclick=()=>{let g=$("groupChoice").value;rules[norm(name)]=g;addItem(name,g);closeModal()};$("cancel").onclick=closeModal}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("addForm").addEventListener("submit",e=>{e.preventDefault();let name=$("newItem").value.trim();if(!name)return;let suggestion=spellingSuggestion(name);if(suggestion){openModal('<h2>Menade du "'+escapeHtml(suggestion)+'"?</h2><p>Du skrev "'+escapeHtml(name)+'".</p><div class="toolbar"><button class="primary" id="yes">Ja, använd förslaget</button><button id="keep">Behåll min text</button></div>');$("yes").onclick=()=>{closeModal();$("newItem").value="";let g=findGroup(suggestion);g?addItem(suggestion,g):askGroup(suggestion)};$("keep").onclick=()=>{closeModal();$("newItem").value="";let g=findGroup(name);g?addItem(name,g):askGroup(name)};return}let g=findGroup(name);$("newItem").value="";g?addItem(name,g):askGroup(name)});
+function render(){let sorted=[...items].sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group));$("count").textContent="("+items.filter(x=>!x.done).length+" kvar)";$("list").innerHTML=sorted.length?sorted.map(x=>'<div class="item '+(x.done?'done':'')+'"><input type="checkbox" data-done="'+x.id+'" '+(x.done?'checked':'')+'><div class="iname">'+escapeHtml(x.name)+(placesVisible?'<div class="placed">'+escapeHtml(x.group)+'</div>':'')+'</div><button class="small '+(placesVisible?'soft':'')+'" data-edit="'+x.id+'">'+(placesVisible?'Ändra':'⋯')+'</button><button class="small" data-del="'+x.id+'" aria-label="Ta bort">×</button></div>').join(""):'<div class="empty">Din inköpslista är tom.<br>Lägg till något gott! 🛒</div>';
+document.querySelectorAll("[data-done]").forEach(el=>el.onchange=()=>{let x=items.find(i=>String(i.id)===el.dataset.done);x.done=el.checked;persist();render()});
+document.querySelectorAll("[data-del]").forEach(el=>el.onclick=()=>{items=items.filter(i=>String(i.id)!==el.dataset.del);persist();render()});
+document.querySelectorAll("[data-edit]").forEach(el=>el.onclick=()=>editItem(el.dataset.edit));
+}
+function editItem(id){let x=items.find(i=>String(i.id)===id);if(!x)return;openModal('<h2>Ändra placering</h2><p>'+escapeHtml(x.name)+'</p>'+groupSelect(x.group)+'<div class="toolbar"><button class="primary" id="saveEdit">Spara</button><button id="cancel">Avbryt</button></div>');$("saveEdit").onclick=()=>{x.group=$("groupChoice").value;rules[norm(x.name)]=x.group;persist();closeModal();render()};$("cancel").onclick=closeModal}
+$("togglePlaces").onclick=()=>{placesVisible=!placesVisible;$("togglePlaces").textContent=placesVisible?"Dölj placering":"Visa placering";render()};
+$("clearDone").onclick=()=>{items=items.filter(x=>!x.done);persist();render()};
+$("manageGroups").onclick=manageGroups;
+function manageGroups(){openModal('<h2>Hantera grupper</h2><p>Ändra namn, ordning eller lägg till en ny avdelning.</p><div id="groupRows">'+groups.map((g,i)=>'<div class="group-row"><span>'+escapeHtml(g)+'</span><button class="small" data-up="'+i+'">↑</button><button class="small" data-down="'+i+'">↓</button><button class="small" data-rename="'+i+'">Ändra</button><button class="small" data-remove="'+i+'">×</button></div>').join("")+'</div><div class="add" style="margin-top:14px"><input id="newGroup" placeholder="Ny grupp"><button class="primary" id="addGroup">Lägg till</button></div><div class="toolbar"><button id="closeGroups">Klart</button></div>');$("closeGroups").onclick=closeModal;$("addGroup").onclick=()=>{let n=$("newGroup").value.trim();if(n&&!groups.includes(n)){groups.splice(groups.length-1,0,n);persist();manageGroups()}};document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>moveGroup(+b.dataset.up,-1));document.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>moveGroup(+b.dataset.down,1));document.querySelectorAll("[data-rename]").forEach(b=>b.onclick=()=>renameGroup(+b.dataset.rename));document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>removeGroup(+b.dataset.remove))}
+function moveGroup(i,delta){let j=i+delta;if(j<0||j>=groups.length)return;[groups[i],groups[j]]=[groups[j],groups[i]];persist();manageGroups()}
+function renameGroup(i){let old=groups[i],n=prompt("Nytt namn på gruppen:",old);if(!n||!n.trim())return;n=n.trim();groups[i]=n;items.forEach(x=>{if(x.group===old)x.group=n});Object.keys(rules).forEach(k=>{if(rules[k]===old)rules[k]=n});persist();manageGroups()}
+function removeGroup(i){if(groups.length<=1)return;let old=groups[i],fallback=groups[groups.length-1]===old?groups[groups.length-2]:groups[groups.length-1];if(!confirm('Ta bort "'+old+'"? Varorna flyttas till "'+fallback+'".'))return;groups.splice(i,1);items.forEach(x=>{if(x.group===old)x.group=fallback});Object.keys(rules).forEach(k=>{if(rules[k]===old)rules[k]=fallback});persist();manageGroups()}
+render();
+</script></body></html>
