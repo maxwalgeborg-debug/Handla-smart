@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Handla Smart",
+  "short_name": "Handla",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f5",
+  "theme_color": "#176b45",
+  "lang": "sv",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
